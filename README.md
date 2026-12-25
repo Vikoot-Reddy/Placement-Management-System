@@ -2,6 +2,8 @@
 
 Full stack placement portal restored from the Spring Tools project. The backend is Spring Boot 3.2 / Java 17; the frontend is React and Vite.
 
+Project owner and provenance: [@Vikoot-Reddy](https://github.com/Vikoot-Reddy). See [AUTHORS.md](AUTHORS.md) and [docs/PROJECT-PROVENANCE.md](docs/PROJECT-PROVENANCE.md).
+
 ## Features
 
 - Dashboard and placement analytics
