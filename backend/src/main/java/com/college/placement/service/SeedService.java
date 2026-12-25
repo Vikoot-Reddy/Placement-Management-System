@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -32,6 +33,7 @@ public class SeedService {
     private final boolean refreshEnabled;
     private final int studentCount;
     private final int companyCount;
+    private final int placedStudentCount;
 
     private final Random random = new Random();
     private volatile long lastRefreshEpochMs = 0;
@@ -59,7 +61,8 @@ public class SeedService {
                        PredictionRepository predictionRepository,
                        @Value("${seed.refresh.enabled:true}") boolean refreshEnabled,
                        @Value("${seed.data.students:500}") int studentCount,
-                       @Value("${seed.data.companies:80}") int companyCount) {
+                       @Value("${seed.data.companies:80}") int companyCount,
+                       @Value("${seed.data.placed-students:189}") int placedStudentCount) {
         this.studentRepository = studentRepository;
         this.companyRepository = companyRepository;
         this.placementRepository = placementRepository;
@@ -69,6 +72,7 @@ public class SeedService {
         this.refreshEnabled = refreshEnabled;
         this.studentCount = studentCount;
         this.companyCount = companyCount;
+        this.placedStudentCount = placedStudentCount;
     }
 
     @Scheduled(fixedRateString = "${seed.refresh.fixed-rate-ms:3600000}", initialDelayString = "1000")
@@ -116,20 +120,25 @@ public class SeedService {
         studentRepository.saveAll(students);
 
         List<Placement> placements = new ArrayList<>();
-        for (Student s : students) {
-            if (s.getCgpa() >= 7.0 && random.nextDouble() > 0.4) {
-                Company c = companies.get(random.nextInt(companies.size()));
-                s.setPlaced(true);
-                s.setCompany(c);
+        List<Student> eligibleStudents = new ArrayList<>();
+        for (Student student : students) {
+            if (student.getCgpa() >= 7.0) eligibleStudents.add(student);
+        }
+        Collections.shuffle(eligibleStudents, random);
+        int placementsToCreate = Math.min(Math.max(0, placedStudentCount), eligibleStudents.size());
+        for (int i = 0; i < placementsToCreate; i++) {
+            Student s = eligibleStudents.get(i);
+            Company c = companies.get(random.nextInt(companies.size()));
+            s.setPlaced(true);
+            s.setCompany(c);
 
-                Placement p = new Placement();
-                p.setStudent(s);
-                p.setCompany(c);
-                p.setOfferStatus(com.college.placement.model.OfferStatus.OFFERED);
-                p.setPackageAmount(4.0 + random.nextInt(10));
-                p.setPlacementDate(LocalDate.now().minusDays(random.nextInt(30)));
-                placements.add(p);
-            }
+            Placement p = new Placement();
+            p.setStudent(s);
+            p.setCompany(c);
+            p.setOfferStatus(com.college.placement.model.OfferStatus.OFFERED);
+            p.setPackageAmount(4.0 + random.nextInt(10));
+            p.setPlacementDate(LocalDate.now().minusDays(random.nextInt(30)));
+            placements.add(p);
         }
         studentRepository.saveAll(students);
         placementRepository.saveAll(placements);

@@ -3,5 +3,6 @@ backend/target/
 backend/bin/
 frontend/dist/
 frontend/.vite/
+frontend/.env.local
 .env
 .DS_Store
